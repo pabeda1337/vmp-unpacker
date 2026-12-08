@@ -34,8 +34,8 @@
 
 #include "pe.h"
 
-#include "detector.h"
 #include "lzma_decompress.h"
 #include "unpacker.h"
+#include "detector.h"
 
 #include "io.h"

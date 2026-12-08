@@ -66,4 +66,11 @@ namespace vmp {
 	[[nodiscard]] bool                          has_section_named       ( const pe_file_t& pe, std::string_view name ) noexcept;
 	[[nodiscard]] std::string                   section_collision       ( const pe_file_t& pe, std::string_view suffix1, std::string_view suffix2 );
 
+	// Lists the sections whose contents the packer moved into LZMA blocks: they
+	// keep their headers but carry no raw data. Uninitialised sections are
+	// skipped, since there was never anything to compress.
+	[[nodiscard]] std::vector< section_info_t > packed_sections         ( const pe_file_t& pe );
+
+	[[nodiscard]] std::string_view              section_name_at         ( const pe_file_t& pe, std::uint32_t rva ) noexcept;
+
 }

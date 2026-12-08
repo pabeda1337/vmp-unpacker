@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -23,6 +24,7 @@ namespace vmp {
 
 	inline constexpr std::uint32_t k_section_cnt_uninit_data = 0x00000080;
 	inline constexpr std::uint32_t k_section_mem_execute     = 0x20000000;
+	inline constexpr std::uint32_t k_section_mem_read        = 0x40000000;
 
 	inline constexpr std::size_t k_dir_import     = 1;
 	inline constexpr std::size_t k_dir_resource   = 2;
@@ -31,5 +33,16 @@ namespace vmp {
 	inline constexpr std::size_t k_num_data_dirs  = 16;
 
 	inline constexpr std::size_t k_lzma_props_size = 5;
+
+	// From 3.10 on the LZMA properties are no longer stored in the image; the loader
+	// carries the stock lc=3 lp=0 pb=2 settings. The dictionary size only bounds match
+	// distances, so it has to be generous: 1MB already fails on VMProtect's own
+	// runtime block, 64MB covers every sample.
+	inline constexpr std::array< std::byte, k_lzma_props_size > k_default_lzma_props{
+		std::byte{ 0x5D }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x04 },
+	};
+
+	// How much of a block to decode when confirming a candidate PACKER_INFO.
+	inline constexpr std::size_t k_lzma_probe_size = 512;
 
 }

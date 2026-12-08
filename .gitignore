@@ -1,0 +1,116 @@
+# ---- Project-specific ----
+
+# CMake / MSBuild build output and binaries
+build/
+out/
+cmake-build-*/
+
+# vcpkg installation output (we keep vcpkg.json; the installed tree is machine-local)
+vcpkg_installed/
+
+# Visual Studio local state
+.vs/
+*.user
+*.suo
+
+# IDA Pro databases and analysis artefacts (anywhere in the tree)
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+# Third-party reference material (not our source; kept locally for study)
+reference/
+
+# Scratch / temp outputs
+*.log
+*.tmp
+*.bak
+
+# ---- Visual Studio boilerplate (from github/gitignore VisualStudio.gitignore) ----
+
+# User-specific files
+*.rsuser
+*.userosscache
+*.sln.docstates
+*.env
+*.userprefs
+mono_crash.*
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+[Dd]ebug/x64/
+[Dd]ebugPublic/x64/
+[Rr]elease/x64/
+[Rr]eleases/x64/
+bin/x64/
+obj/x64/
+[Dd]ebug/x86/
+[Dd]ebugPublic/x86/
+[Rr]elease/x86/
+[Rr]eleases/x86/
+bin/x86/
+obj/x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+[Aa][Rr][Mm]64[Ee][Cc]/
+bld/
+[Oo]bj/
+[Oo]ut/
+[Ll]og/
+[Ll]ogs/
+
+# Files built by Visual Studio
+*_i.c
+*_p.c
+*_h.h
+*.ilk
+*.meta
+*.obj
+*.idb
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp_proj
+*_wpftmp.csproj
+*.tlog
+*.vspscc
+*.vssscc
+*.pidb
+*.svclog
+*.scc
+
+# Visual C++ cache files
+ipch/
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+
+# NuGet
+*.nupkg
+*.snupkg
+*.nuget.props
+*.nuget.targets
+
+# MSBuild logs
+*.binlog
+MSBuild_Logs/

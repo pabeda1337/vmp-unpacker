@@ -258,6 +258,50 @@ namespace vmp {
 		return false;
 	}
 
+	[[nodiscard]] vmp_result_t detect_vmp310( const pe_file_t& pe ) {
+		auto ep_idx = get_entry_point_section( pe );
+		if( !ep_idx || *ep_idx < 1 ) return { };
+
+		const auto& stub = pe.sections[ *ep_idx ];
+		constexpr std::uint32_t exec_read = k_section_mem_execute | k_section_mem_read;
+		if( ( stub.characteristics & exec_read ) != exec_read || stub.size_of_raw_data == 0 ) return { };
+
+		int packed = 0;
+		for( std::size_t i = 0; i < *ep_idx; ++i ) {
+			const auto& s = pe.sections[ i ];
+			if( s.size_of_raw_data == 0 && s.pointer_to_raw_data == 0 &&
+			    ( s.characteristics & k_section_cnt_uninit_data ) == 0 ) {
+				++packed;
+			}
+		}
+		if( packed < 3 ) return { };
+
+		const auto end = stub.pointer_to_raw_data + stub.size_of_raw_data;
+		if( end > pe.data.size( ) ) return { };
+		byte_view stub_data{ pe.data.data( ) + stub.pointer_to_raw_data, stub.size_of_raw_data };
+		if( calculate_entropy( stub_data ) < 7.0 ) return { };
+
+		return { .detected = true, .version = "3.10+" };
+	}
+
+	[[nodiscard]] static bool version_needs_layout_refine( std::string_view v ) noexcept {
+		return v.empty( ) || v == "2.X" || v == "2.XX-3.XX" || v == "1.X-3.XX" || v == "old" || v == "new";
+	}
+
+	[[nodiscard]] vmp_result_t refine_version_by_packer_layout( const pe_file_t& pe, vmp_result_t result, const packer_locate_t& loc ) {
+		if( !result.detected || !version_needs_layout_refine( result.version ) ) return result;
+
+		if( loc.content ) {
+			result.version = "3.12+";
+			return result;
+		}
+		if( loc.v39 ) {
+			if( auto v = detect_vmp310( pe ); v.detected ) result.version = v.version;
+			else                                           result.version = "3.9+";
+		}
+		return result;
+	}
+
 	[[nodiscard]] static vmp_result_t check_packed_variant( const pe_file_t& pe, vmp_result_t r ) {
 		int kernel32 = 0;
 		for( const auto& imp : pe.imports ) {
@@ -289,16 +333,15 @@ namespace vmp {
 		return r;
 	}
 
-	[[nodiscard]] vmp_result_t detect_vmprotect( bytes data ) {
-		auto pe_or = parse_pe( std::move( data ) );
-		if( !pe_or ) return { };
-
-		auto& pe = *pe_or;
+	[[nodiscard]] vmp_result_t detect_vmprotect( const pe_file_t& pe ) {
 		if( is_net_assembly( pe ) ) return { };
 
-		parse_imports( pe );
-
 		auto r = detect_by_vmp_sections( pe );
+		// 3.10+ shape is structurally unambiguous (stub entropy, N virtual-only
+		// predecessors) — check it before the entry-point pattern match, which
+		// can false-positive on that family (e.g. the first few stub bytes may
+		// coincidentally match a legacy "push imm32; jmp/call" prologue).
+		if( !r.detected ) r = detect_vmp310                    ( pe );
 		if( !r.detected ) r = detect_by_entry_point            ( pe );
 		if( !r.detected ) r = detect_by_section_characteristics( pe );
 		if( !r.detected && detect_vmp2_heuristic( pe ) )        { r.detected = true; r.version = "2.X"; }
@@ -310,6 +353,13 @@ namespace vmp {
 		else if( r.detected && pe.sections.size( ) == 3 && pe.sections[ 0 ].size_of_raw_data == 0 )   r.detected = false;
 
 		return r;
+	}
+
+	[[nodiscard]] vmp_result_t detect_vmprotect( bytes data ) {
+		auto pe_or = parse_pe( std::move( data ) );
+		if( !pe_or ) return { };
+		parse_imports( *pe_or );
+		return detect_vmprotect( *pe_or );
 	}
 
 }

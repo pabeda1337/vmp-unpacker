@@ -18,17 +18,28 @@ int main( int argc, char** argv ) {
 	}
 	std::println( "Loaded \"{}\" - {} bytes\n", packed_path.string( ), data->size( ) );
 
-	if( auto pe = parse_pe( bytes{ *data } ); !pe ) {
-		std::println( stderr, "Error parsing pe file: {}", pe.error( ) );
+	auto pe_or = parse_pe( bytes{ *data } );
+	if( !pe_or ) {
+		std::println( stderr, "Error parsing pe file: {}", pe_or.error( ) );
 		return 1;
 	}
+	parse_imports( *pe_or );
 
-	const auto vmp = detect_vmprotect( bytes{ *data } );
+	auto vmp = detect_vmprotect( *pe_or );
+
+	std::optional< packer_locate_t > loc;
+	if( auto dests = packed_sections( *pe_or ); !dests.empty( ) ) {
+		if( auto found = locate_packer_info( *pe_or, dests ) ) {
+			vmp = refine_version_by_packer_layout( *pe_or, vmp, *found );
+			loc = std::move( *found );
+		}
+	}
+
 	if( !vmp.detected ) std::println( "Warning: VMProtect signature not found. The file may still be packed" );
 	else                std::println( "{}", vmp.to_string( ) );
 
 	std::println( "" );
-	auto unpacked = unpack_pe( std::move( *data ) );
+	auto unpacked = unpack_pe( std::move( *data ), loc ? &*loc : nullptr );
 	if( !unpacked ) {
 		std::println( stderr, "\nUnpacking failed: {}", unpacked.error( ) );
 		return 1;

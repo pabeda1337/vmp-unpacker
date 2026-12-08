@@ -28,4 +28,9 @@ namespace vmp {
 	[[nodiscard]] __forceinline constexpr std::byte    b ( std::uint8_t v ) noexcept { return std::byte{ v }; }
 	[[nodiscard]] __forceinline constexpr std::uint8_t u8( std::byte    v ) noexcept { return std::to_integer< std::uint8_t >( v ); }
 
+	[[nodiscard]] __forceinline constexpr std::uint32_t rol32( std::uint32_t v, unsigned n ) noexcept {
+		n &= 31;
+		return ( v << n ) | ( v >> ( ( 32 - n ) & 31 ) );
+	}
+
 }

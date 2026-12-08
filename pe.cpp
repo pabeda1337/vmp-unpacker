@@ -175,4 +175,21 @@ namespace vmp {
 		return { };
 	}
 
+	[[nodiscard]] std::vector< section_info_t > packed_sections( const pe_file_t& pe ) {
+		std::vector< section_info_t > out;
+		for( const auto& s : pe.sections ) {
+			const bool virtual_only = ( s.size_of_raw_data == 0 && s.pointer_to_raw_data == 0 );
+			const bool not_uninit   = ( s.characteristics & k_section_cnt_uninit_data ) == 0;
+			if( virtual_only && not_uninit ) out.push_back( s );
+		}
+		return out;
+	}
+
+	[[nodiscard]] std::string_view section_name_at( const pe_file_t& pe, std::uint32_t rva ) noexcept {
+		for( const auto& s : pe.sections ) {
+			if( rva >= s.virtual_address && rva < s.virtual_address + s.virtual_size ) return s.name;
+		}
+		return "?";
+	}
+
 }
